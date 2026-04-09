@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-outfit), sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-panel:         #0d1117;
+  --color-panel-surface: #161b22;
+  --color-panel-hover:   #1c2128;
+  --color-panel-border:  #21262d;
+  --color-panel-border2: #30363d;
+}
+
+:root {
+  --c-accent:        #58a6ff;
+  --c-green:         #3fb950;
+  --c-amber:         #d29922;
+  --c-red:           #f85149;
+  --c-orange:        #e3b341;
+  --c-purple:        #bc8cff;
+  --c-text-dim:      #8b949e;
+  --c-text-panel:    #e6edf3;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', var(--font-geist-sans), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbars ─────────────────────────────────────── */
+.scroll-dark::-webkit-scrollbar  { width: 4px; height: 4px; }
+.scroll-dark::-webkit-scrollbar-track  { background: transparent; }
+.scroll-dark::-webkit-scrollbar-thumb  { background: #30363d; border-radius: 2px; }
+.scroll-dark::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+.scroll-light::-webkit-scrollbar  { width: 4px; height: 4px; }
+.scroll-light::-webkit-scrollbar-track { background: transparent; }
+.scroll-light::-webkit-scrollbar-thumb { background: #d0d7de; border-radius: 2px; }
+
+/* ── Range slider accent ────────────────────────────── */
+input[type='range'].accent-amber { accent-color: var(--c-amber); }
+input[type='range'].accent-cyan  { accent-color: var(--c-accent); }
+
+/* ── Glow utilities ─────────────────────────────────── */
+.glow-green  { box-shadow: 0 0 0 1px rgba(63,185,80,0.35), 0 0 8px rgba(63,185,80,0.15); }
+.glow-blue   { box-shadow: 0 0 0 1px rgba(88,166,255,0.35), 0 0 8px rgba(88,166,255,0.15); }
+.glow-amber  { box-shadow: 0 0 0 1px rgba(210,153,34,0.35), 0 0 8px rgba(210,153,34,0.15); }
+.glow-red    { box-shadow: 0 0 0 1px rgba(248,81,73,0.4),   0 0 8px rgba(248,81,73,0.15); }
+
+/* ── Pulse dot ──────────────────────────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+.pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+/* ── Streaming cursor ───────────────────────────────── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+.blink { animation: blink 1s step-end infinite; }
+
+/* ── Fade-in for message bubbles ────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.2s ease forwards; }

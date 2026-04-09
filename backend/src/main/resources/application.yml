@@ -1,0 +1,12 @@
+server:
+  port: 8080
+
+textcall:
+  cancel-timeout-ms: 5000
+  response-timeout-ms: 10000
+  metrics-bucket-interval-ms: 10000
+
+spring:
+  web:
+    cors:
+      allowed-origins: "http://localhost:3000"
