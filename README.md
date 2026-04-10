@@ -70,8 +70,8 @@ npm run dev
 
 1. 选择 `tool-chat`，开始会话
 2. 发送消息
-3. 预期：先出现一段问询文本，中间触发 `get_stock_price` 工具调用（约 800ms），再输出回答文本
-4. SpanWaterfall 中可看到 `model → tool → model` 的串行编排
+3. 预期：中间模型推理和 `get_stock_price` 工具调用（约 800ms）静默执行，完成后最终模型回答以流式文本输出
+4. SpanWaterfall 中可看到 `model → tool → model` 的串行编排，工具调用期间有 `tool_call.started` / `tool_call.completed` 事件
 
 ### 3. 并发打断（Cancel）
 

@@ -69,6 +69,7 @@ public class MetricsStore {
         cards.put("ttsDurationMsP95", percentile(filteredValues("tts_duration_ms", f, t, agentId, modelName, toolName), 95));
         cards.put("ttsChunkDelayMsP95", percentile(filteredValues("tts_chunk_delay_ms", f, t, agentId, modelName, toolName), 95));
         cards.put("bargeInCount", sum(filteredValues("barge_in_count", f, t, agentId, modelName, toolName)));
+        cards.put("responseCanceledCount", sum(filteredValues("response_canceled_count", f, t, agentId, modelName, toolName)));
 
         return Map.of(
                 "window", Map.of("from", f, "to", t),

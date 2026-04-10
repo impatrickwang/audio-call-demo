@@ -84,6 +84,8 @@ class TtsProcessorTest {
                 () -> 0L,
                 () -> 80L,
                 () -> 50,
+                () -> 10,
+                () -> 0L,
                 vadFrames,
                 tts -> {
                     finishedCount.incrementAndGet();
