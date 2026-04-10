@@ -497,6 +497,8 @@ public class SessionManager {
             case "agent.completed" -> handleCompletedEvent(session, event);
             case "agent.canceled" -> handleCanceledEvent(session, event);
             case "agent.timeout" -> handleTimeoutEvent(session, event);
+            case "tool.started" -> handleToolStartedEvent(session, event);
+            case "tool.completed" -> handleToolCompletedEvent(session, event);
         }
     }
 
@@ -672,6 +674,43 @@ public class SessionManager {
         SessionState session = store.get(sessionId);
         if (session == null) throw new IllegalArgumentException("SESSION_NOT_FOUND");
         return session;
+    }
+
+    private void handleToolStartedEvent(SessionState session, AgentEvent event) {
+        String responseId = event.getResponseId();
+        session.lock();
+        try {
+            ResponseArbiter.Result result = arbiter.arbitrate(session, event);
+            if (result == ResponseArbiter.Result.DROPPED) return;
+        } finally {
+            session.unlock();
+        }
+
+        gateway.pushMessage(session.getSessionId(), buildWsMsg("response.tool_call.started", session.getSessionId(), Map.of(
+                "turnId", event.getTurnId(),
+                "responseId", responseId,
+                "toolCallId", event.getToolCallId(),
+                "toolName", event.getToolName()
+        )));
+    }
+
+    private void handleToolCompletedEvent(SessionState session, AgentEvent event) {
+        String responseId = event.getResponseId();
+        session.lock();
+        try {
+            ResponseArbiter.Result result = arbiter.arbitrate(session, event);
+            if (result == ResponseArbiter.Result.DROPPED) return;
+        } finally {
+            session.unlock();
+        }
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("turnId", event.getTurnId());
+        payload.put("responseId", responseId);
+        payload.put("toolCallId", event.getToolCallId());
+        payload.put("toolName", event.getToolName());
+        payload.put("result", event.getToolResult());
+        gateway.pushMessage(session.getSessionId(), buildWsMsg("response.tool_call.completed", session.getSessionId(), payload));
     }
 
     private Map<String, Object> buildWsMsg(String type, String sessionId, Map<String, Object> payload) {
