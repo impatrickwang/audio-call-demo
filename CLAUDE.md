@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-"文本电话 Demo" — a single-purpose demo exploring **observability** and **concurrency control / cancel semantics** for an LLM-style streaming response system. No real audio, no real model: the simulation module produces scripted async events so the rest of the system can be exercised end-to-end.
+"语音电话 Demo" — a single-purpose demo exploring **observability** and **concurrency control / cancel semantics** for an LLM-style voice call system. The frontend captures real microphone audio via AudioWorklet (24kHz PCM); the backend simulates ASR, agent/model/tool execution, and TTS — no real ML models, but the full async pipeline (audio upload → ASR → LLM streaming → TTS playback) is exercised end-to-end.
 
 The authoritative design doc is `plan_2026-04-03_text-call-demo-design.md`. **Read it before making non-trivial changes** — it defines the state machines, visibility/arbitration rules, span/event model, and metric definitions that the code is built to satisfy.
 
@@ -19,10 +19,10 @@ Two independent projects, no monorepo tooling:
 
 Backend (run from `backend/`):
 ```bash
-./mvnw spring-boot:run            # dev server
-./mvnw test                       # all tests
-./mvnw test -Dtest=ClassName#method   # single test
-./mvnw package
+mvn spring-boot:run            # dev server
+mvn test                       # all tests
+mvn test -Dtest=ClassName#method   # single test
+mvn package
 ```
 
 Frontend (run from `frontend/`):
@@ -45,8 +45,10 @@ Every event from simulation passes through `ResponseArbiter.arbitrate(...)` unde
 
 Otherwise it is dropped and recorded as `late_event_dropped`. **Do not bypass this** — late-arriving tokens from a canceled run leaking into a new turn is exactly the bug this demo exists to prevent.
 
-### Cancel + new-run flow (`SessionManager.handleUserMessage`)
-Holding the session lock: validate → create new turn/response → if an old response is `CREATED`/`STREAMING`, mark it `CANCELING` and call `runManager.cancelRun()` (with a 5s fallback timer that force-transitions to `CANCELED`) → switch `activeResponseId` → snapshot current `FaultConfig` → release lock → `runManager.startRun(...)` → push `response.started`. The lock is held only across the bookkeeping, not across `startRun`.
+### Cancel + new-run flow (`SessionManager`)
+**Text path** (`handleUserMessage`): Holding the session lock: validate → create new turn/response → if an old response is `CREATED`/`STREAMING`, mark it `CANCELING` and call `runManager.cancelRun()` (with a 5s fallback timer that force-transitions to `CANCELED`) → switch `activeResponseId` → snapshot current `FaultConfig` → release lock → `runManager.startRun(...)` → push `response.started`. The lock is held only across the bookkeeping, not across `startRun`.
+
+**Voice path** (barge-in): `handleVadStart` → cancel active response + stop TTS → create new turn → record request/vad spans. Then `handleAsrFinal` → cancel old response again (guard) → create new responseId + TTS processor → `startRun`. The cancel-on-VAD-start provides immediate barge-in: TTS stops and old response becomes invisible before ASR even completes.
 
 ### State machines
 Response and Run state machines are tabulated in §11 of the design doc — keep code and doc in sync. Key invariants: once a response enters `CANCELING` it is immediately invisible (even before the cancel ack); `agent.completed` arriving on a `CANCELING` response becomes `CANCELED` and is never pushed.
@@ -55,7 +57,7 @@ Response and Run state machines are tabulated in §11 of the design doc — keep
 Global `AtomicReference<FaultConfig>` updated via `PUT /api/fault-config`. SessionManager **snapshots it at startRun time** and passes the snapshot to `EventScheduler`. Do not read the live config from inside the scheduler — the snapshot is what makes a run's behavior reproducible.
 
 ### Trace / metrics model
-- Span tree: `session → turn → response → agent → (model | tool)*` plus an optional `response.cancel` span.
+- Span tree: `session → turn → response → agent → (model | tool)*` plus optional `response.cancel`, `tts`, and voice-path `request → (vad, asr)` spans.
 - All UI time displays (span durations, event `+Xms`) are anchored to the **turn span's `startTs`**, so SpanTree and EventTimeline are directly comparable. Preserve this when adding visualizations.
 - `model.first_token` / `agent.first_token` events are matched back to their spans via `event.attributes.modelCallId` / `responseId` to compute the inline `⚡Nms` first-token latency.
 - `MetricsStore` uses 10s buckets and computes P50/P95 by full sort over the bucket — fine for demo scale, do not "optimize" into approximations without a reason.
@@ -69,4 +71,4 @@ Global `AtomicReference<FaultConfig>` updated via `PUT /api/fault-config`. Sessi
 > This Next.js version (16.2.2) has breaking changes vs. older training data — APIs, conventions, and file structure may differ. Consult `frontend/node_modules/next/dist/docs/` before writing Next-specific code, and heed deprecation notices.
 
 ## Constraints of the current demo
-Text only (no audio despite the `tts.mp3`/`tts.pcm` artifacts at the repo root); no retries; no duplicate-callback handling; one `responseId` = one agent run; all state in memory (lost on restart).
+Voice-first (real mic capture via AudioWorklet, simulated ASR/TTS on backend); text input as fallback. No retries; no duplicate-callback handling; one `responseId` = one agent run; all state in memory (lost on restart).

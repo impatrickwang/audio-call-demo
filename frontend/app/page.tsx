@@ -18,7 +18,7 @@ export default function Home() {
         style={{ background: 'linear-gradient(to right, #ffffff, #f8fafc)' }}
       >
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-slate-800 tracking-tight">文本电话</span>
+          <span className="text-sm font-semibold text-slate-800 tracking-tight">语音电话</span>
           <span className="text-[10px] font-medium px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded-full tracking-widest uppercase">
             Demo
           </span>

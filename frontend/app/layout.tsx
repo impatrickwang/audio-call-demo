@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "文本电话 Demo",
+  title: "语音电话 Demo",
   description: "可观测性与并发控制演示",
 };
 
